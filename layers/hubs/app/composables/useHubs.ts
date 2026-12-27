@@ -8,5 +8,6 @@ export function useHubs() {
     mine: () => api.mine(),
     register: (body: NewCentre) => api.register(body),
     dashboard: () => api.dashboard(),
+    receive: (code: string) => api.receive(code),
   }
 }

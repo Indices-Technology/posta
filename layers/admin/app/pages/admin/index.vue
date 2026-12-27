@@ -48,6 +48,7 @@ const KIND_ICON = { INDIVIDUAL: 'bike', COMPANY: 'company', CENTRE: 'hubs' } as 
             <span>
               <b>{{ a.name }}</b>
               <span class="sub">{{ a.city }} · {{ a.detail }} · <a :href="`tel:${a.phone}`">{{ a.phone }}</a></span>
+              <span v-for="c in a.checks" :key="c" class="sub mono">{{ c }}</span>
             </span>
             <span class="row" style="justify-content: flex-start">
               <button class="btn small" :disabled="busy" @click="decide(a.type, a.id, 'APPROVED')"><AppIcon name="check" />Approve</button>

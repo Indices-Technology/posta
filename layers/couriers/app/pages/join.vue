@@ -11,14 +11,14 @@ useHead({ title: 'Work with Posta' })
       <li>
         <NuxtLink to="/courier/apply" class="item">
           <span class="item-icon"><AppIcon name="bike" /></span>
-          <span><b>Deliver parcels</b><span class="sub">Earn on your bike, car or van</span></span>
+          <span><b>Deliver parcels</b><span class="sub">Needs your ID and a NIPOST-licensed company</span></span>
           <AppIcon name="chevron" />
         </NuxtLink>
       </li>
       <li>
         <NuxtLink to="/courier/company" class="item">
           <span class="item-icon"><AppIcon name="company" /></span>
-          <span><b>Courier company</b><span class="sub">Your riders take Posta jobs</span></span>
+          <span><b>Courier company</b><span class="sub">Needs a NIPOST courier licence</span></span>
           <AppIcon name="chevron" />
         </NuxtLink>
       </li>

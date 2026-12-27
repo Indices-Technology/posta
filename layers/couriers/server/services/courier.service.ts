@@ -33,6 +33,11 @@ export const courierService = {
       phone: input.phone,
       city: input.city,
       vehicle: input.kind === 'INDIVIDUAL' ? input.vehicle : null,
+      licenceNo: input.licenceNo,
+      ridesFor: input.kind === 'INDIVIDUAL' ? input.ridesFor : null,
+      idType: input.kind === 'INDIVIDUAL' ? input.idType : null,
+      // ponytail: stored as typed for staff review; encrypt at rest when there is a KMS to hand.
+      idNumber: input.kind === 'INDIVIDUAL' ? input.idNumber : null,
       webhookUrl: input.kind === 'COMPANY' ? (input.webhookUrl ?? null) : null,
       // The company verifies our webhooks with this. Kept if they re-apply, so their system keeps working.
       webhookSecret: input.kind === 'COMPANY' && input.webhookUrl ? (existing?.webhookSecret ?? newWebhookSecret()) : null,

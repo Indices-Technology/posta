@@ -5,6 +5,8 @@ import { dispatchService } from '~~/layers/delivery/server/services/dispatch.ser
 import { prisma } from '~~/server/utils/db'
 import { adminRepository } from '../repositories/admin.repository'
 
+const ID_LABEL: Record<string, string> = { NIN: 'NIN', DRIVERS_LICENCE: "Driver's licence", VOTERS_CARD: "Voter's card", PASSPORT: 'Passport' }
+
 export const adminService = {
   async overview(user: PostaUser) {
     requireOps(user)
@@ -42,6 +44,11 @@ export const adminService = {
           city: c.city,
           phone: c.phone,
           detail: c.kind === 'COMPANY' ? (c.webhookUrl ? 'Company, with system integration' : 'Company') : (c.vehicle ?? ''),
+          // What staff check before approving: the licence with NIPOST, and a person's ID.
+          checks: [
+            c.licenceNo ? `NIPOST licence ${c.licenceNo}` : 'No NIPOST licence given',
+            ...(c.kind === 'INDIVIDUAL' ? [`Rides for ${c.ridesFor ?? 'nobody given'}`, c.idNumber ? `${ID_LABEL[c.idType ?? ''] ?? 'ID'} ${c.idNumber}` : 'No ID given'] : []),
+          ],
           at: c.createdAt,
         })),
         ...pendingCentres.map((h) => ({
@@ -52,6 +59,7 @@ export const adminService = {
           city: h.city,
           phone: h.contactPhone,
           detail: `${h.address} · ${h.postcode}${h.openingHours ? ` · ${h.openingHours}` : ''}`,
+          checks: [] as string[],
           at: h.createdAt,
         })),
       ].sort((a, b) => a.at.getTime() - b.at.getTime()),

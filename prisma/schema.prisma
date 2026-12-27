@@ -32,6 +32,8 @@ model HandoverPoint {
   destinationOf Parcel[]     @relation("ParcelDestination")
   handoversOut Handover[]    @relation("HandoverFromHub")
   handoversIn  Handover[]    @relation("HandoverToHub")
+  /// Sellers' parcels dropped here for a carrier (Shipment mode CENTRE).
+  shipments    Shipment[]
 
   @@index([status, city])
 }
@@ -58,6 +60,13 @@ model Courier {
   /// Companies: new jobs are POSTed here, signed with webhookSecret (HMAC-SHA256).
   webhookUrl    String?
   webhookSecret String?
+  /// NIPOST courier licence. Companies: their own. People: the licence of the company they ride for.
+  licenceNo     String?
+  /// People only: the licensed company they ride for.
+  ridesFor      String?
+  /// People only: government ID, checked by staff before approval. Only staff ever see it.
+  idType        String?
+  idNumber      String?
   status        PartnerStatus @default(PENDING)
   reviewedBy    String?
   reviewedAt    DateTime?
@@ -368,11 +377,17 @@ model Shipment {
   clientRef          String
   carrierId          String
   /// PICKUP: the carrier collects from the sender. DROPOFF: the sender takes it to a carrier centre.
+  /// CENTRE: the sender takes it to a Posta centre, which hands it to the carrier.
   mode               String
   waybill            String?
-  /// GIG drop-off: the code quoted at the counter, before a waybill exists.
+  /// The code the sender quotes at the counter: GIG's for DROPOFF, our PST code for CENTRE.
   tempCode           String?
+  /// Where the sender takes it (DROPOFF and CENTRE), as shown to them.
   dropoffCentre      Json?
+  /// CENTRE: the Posta centre, and when it confirmed it has the parcel.
+  centreId           String?
+  centre             HandoverPoint? @relation(fields: [centreId], references: [id])
+  receivedAt         DateTime?
   labelUrl           String?
   /// Carrier status: UNKNOWN, PRE_TRANSIT, IN_TRANSIT, OUT_FOR_DELIVERY, DELIVERED, RETURNED, FAILURE.
   status             String   @default("PRE_TRANSIT")
@@ -389,4 +404,5 @@ model Shipment {
 
   @@unique([client, clientRef])
   @@index([status])
+  @@index([centreId, receivedAt])
 }

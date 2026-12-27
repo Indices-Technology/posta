@@ -9,6 +9,7 @@ import { handoverRepository, type HandoverFull } from '~~/layers/delivery/server
 import { sideOf } from '~~/layers/delivery/server/services/handover.service'
 import { confirmer, type Party } from '~~/layers/delivery/server/utils/chain'
 import { hubRepository } from '../repositories/hub.repository'
+import { shipmentService } from '~~/layers/shipping/server/services/shipment.service'
 
 /** Parcel statuses meaning "sitting on a centre's shelf". */
 const ON_SHELF = ['AT_ORIGIN', 'AT_HUB', 'READY_FOR_COLLECTION']
@@ -37,7 +38,7 @@ export const centreService = {
     const centres = []
     for (const hub of hubs) {
       if (hub.status !== 'APPROVED') {
-        centres.push({ hub: { id: hub.id, name: hub.name, city: hub.city, status: hub.status }, incoming: [], shelf: [] })
+        centres.push({ hub: { id: hub.id, name: hub.name, city: hub.city, status: hub.status }, incoming: [], shelf: [], sellers: { expected: [], received: [] } })
         continue
       }
       const handovers = await handoverRepository.listForHub(hub.id, ['READY', 'WAITING'])
@@ -47,7 +48,9 @@ export const centreService = {
         .filter((h) => h.fromHubId === hub.id)
         .filter((h) => ON_SHELF.includes(h.parcel.status) && (h.parcel.status === 'AT_ORIGIN' ? h.parcel.originHubId : h.parcel.destHubId) === hub.id)
         .map((h) => row(h, 'to', hub.id))
-      centres.push({ hub: { id: hub.id, name: hub.name, city: hub.city, status: hub.status }, incoming, shelf })
+      // Sellers' parcels for a carrier (GIG): expected at the counter, and received waiting for collection.
+      const sellers = await shipmentService.forCentre(hub.id)
+      centres.push({ hub: { id: hub.id, name: hub.name, city: hub.city, status: hub.status }, incoming, shelf, sellers })
     }
     return { centres }
   },

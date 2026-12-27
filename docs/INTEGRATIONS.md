@@ -175,3 +175,24 @@ OUT_FOR_DELIVERY → DELIVERED, or RETURNED / FAILURE) is posted to the client's
 `{ id, event: "shipment.updated", createdAt, data: <the shipment as above> }`. Retried after 1, 5, 15
 and 60 minutes. A status never goes backwards, so a receiver can apply repeats safely. Posta reports;
 the client decides about money (MarketX releases escrow on DELIVERED).
+
+## 8. Drop at a Posta centre (MarketX first)
+
+The seller takes the parcel to a Posta centre near them instead of waiting for a rider or queuing
+at a GIG counter. The centre checks it, types the seller's code, and Posta books GIG to collect
+from the centre.
+
+```
+GET /api/v1/centres?lat=9.89&lng=8.86        (or ?city=Jos)   nearest first, within 60 km
+→ { "data": [ { "id": "<uuid>", "name": "Rayfield Hub", "city": "Jos", "postcode": "…",
+                "address": "…", "hours": "8am to 6pm", "phone": "+234…", "distanceKm": 1.2 } ] }
+
+POST /api/v1/shipments   { …as §7, "mode": "centre", "centreId": "<uuid>" }
+→ { "code": "PST-7K3Q9X", "mode": "centre", "tempCode": "PST-7K3Q9X",
+    "dropoffCentre": { "id": "<uuid>", "name": "Rayfield Hub", "address": "…", "hours": "…" },
+    "waybill": null, "receivedAt": null, "status": "PRE_TRANSIT", … }
+```
+
+Show the seller `tempCode` and `dropoffCentre`. When the centre receives it, a `shipment.updated`
+webhook arrives with `receivedAt` and the GIG `waybill`; from then on it is tracked like §7. The
+seller never types a waybill. Nothing is booked with GIG until the centre has the parcel.

@@ -13,6 +13,20 @@ onBeforeUnmount(() => clearInterval(timer))
 
 const WHO_ICON: Record<string, IconName> = { SENDER: 'user', COURIER: 'bike', TRAVELLER: 'trips', RECIPIENT: 'home', CENTRE: 'hubs' }
 const STATUS: Record<string, string> = { PENDING: 'Under review', REJECTED: 'Not approved', SUSPENDED: 'Paused' }
+
+// A seller hands in a parcel for GIG: type the code they show. Posta then books GIG to collect here.
+const code = ref('')
+const { busy, error, run } = useSubmit()
+const note = ref('')
+async function receive(c = code.value) {
+  note.value = ''
+  const res = await run(() => hubs.receive(c))
+  if (res) {
+    note.value = `${res.code} received. GIG waybill ${res.waybill}. Put the label on it.`
+    code.value = ''
+  }
+  await refresh()
+}
 </script>
 
 <template>
@@ -34,6 +48,50 @@ const STATUS: Record<string, string> = { PENDING: 'Under review', REJECTED: 'Not
 
       <template v-else>
         <NuxtLink to="/scan" class="btn block" style="margin-top: 18px"><AppIcon name="scan" />Scan</NuxtLink>
+
+        <section class="panel" style="margin-top: 24px">
+          <div class="label"><h2>Seller drop-off</h2></div>
+          <form class="row" style="gap: 8px" novalidate @submit.prevent="code.trim() && receive()">
+            <input v-model="code" class="big-input" placeholder="Code, like PST-7K3Q9X" autocapitalize="characters" autocomplete="off" aria-label="Seller's code" />
+            <button class="btn" :disabled="busy || !code.trim()">{{ busy ? 'One moment…' : 'Receive' }}</button>
+          </form>
+          <p v-if="error" class="error-text small" role="alert" style="margin-top: 8px">{{ error }}</p>
+          <p v-else-if="note" class="small" style="margin-top: 8px">{{ note }}</p>
+          <p v-else class="small soft" style="margin-top: 8px">Check the parcel is sealed, then type the code the seller shows you. Posta books GIG to collect it from you.</p>
+        </section>
+
+        <section v-if="c.sellers.received.length" style="margin-top: 24px">
+          <div class="label"><h2>Waiting for GIG</h2><span class="small faint">{{ c.sellers.received.length }}</span></div>
+          <ul class="list">
+            <li v-for="r in c.sellers.received" :key="r.code" class="item">
+              <span class="item-icon"><AppIcon name="outgoing" /></span>
+              <span>
+                <b><span class="mono">{{ r.code }}</span> · {{ r.seller }}</b>
+                <span class="sub">
+                  To {{ r.toPlace }} · {{ r.weightKg }} kg ·
+                  <template v-if="r.waybill">Waybill <span class="mono">{{ r.waybill }}</span><template v-if="r.labelUrl"> · <a :href="r.labelUrl" target="_blank" rel="noopener">Print label</a></template></template>
+                  <template v-else-if="r.booking">Booking GIG…</template>
+                  <template v-else>GIG not booked yet</template>
+                </span>
+              </span>
+              <button v-if="!r.waybill && !r.booking" type="button" class="btn small" :disabled="busy" @click="receive(r.code)"><AppIcon name="refresh" />Try again</button>
+            </li>
+          </ul>
+        </section>
+
+        <section v-if="c.sellers.expected.length" style="margin-top: 24px">
+          <div class="label"><h2>Sellers bringing parcels</h2><span class="small faint">{{ c.sellers.expected.length }}</span></div>
+          <ul class="list">
+            <li v-for="r in c.sellers.expected" :key="r.code" class="item">
+              <span class="item-icon"><AppIcon name="incoming" /></span>
+              <span>
+                <b><span class="mono">{{ r.code }}</span> · {{ r.seller }}</b>
+                <span class="sub">To {{ r.toPlace }} · {{ r.weightKg }} kg</span>
+              </span>
+              <AppIcon name="timer" />
+            </li>
+          </ul>
+        </section>
 
         <section style="margin-top: 24px">
           <div class="label"><h2>Coming in</h2><span class="small faint">{{ c.incoming.length }}</span></div>
